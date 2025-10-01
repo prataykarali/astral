@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wiz Character Sprites</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Bangers', cursive;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            padding: 2rem;
+        }
+        .animation-strip {
+            background-color: #2d3748;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 2px solid #4a5568;
+        }
+        .animation-title {
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            color: #f6e05e;
+            text-shadow: 2px 2px #000;
+        }
+        .frames-container {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+        .frame {
+            flex-shrink: 0;
+            width: 120px;
+            height: 120px;
+            background-color: #4a5568;
+            border-radius: 8px;
+            border: 2px solid #718096;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .frame-label {
+            font-family: Arial, sans-serif;
+            font-size: 0.8rem;
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-5xl text-center mb-8" style="font-family: 'Bangers', cursive;">Wiz Character Sprite Sheet</h1>
+        <p class="text-center mb-10 text-lg font-sans">A sprite sheet is a single image containing all the animation frames for a character. Different rows represent different actions. JavaScript then quickly cycles through these frames to create the illusion of movement.</p>
+
+        <!-- Idle Animation -->
+        <div class="animation-strip">
+            <h2 class="animation-title">Idle Animation</h2>
+            <p class="font-sans mb-4">A gentle, looping animation for when the Wiz is waiting for action. This would typically be a subtle floating or breathing motion.</p>
+            <div class="frames-container">
+                <div class="frame relative"><img src="https://placehold.co/120x120/553c9a/white?text=Wiz+Idle+1" alt="Wiz Idle 1"><span class="frame-label">Frame 1</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/553c9a/white?text=Wiz+Idle+2" alt="Wiz Idle 2"><span class="frame-label">Frame 2</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/553c9a/white?text=Wiz+Idle+3" alt="Wiz Idle 3"><span class="frame-label">Frame 3</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/553c9a/white?text=Wiz+Idle+4" alt="Wiz Idle 4"><span class="frame-label">Frame 4</span></div>
+            </div>
+        </div>
+
+        <!-- Attack Animation -->
+        <div class="animation-strip">
+            <h2 class="animation-title">Attack Animation</h2>
+            <p class="font-sans mb-4">Played when the Wiz fires a projectile. He might raise his staff, gather energy, and then unleash the spell.</p>
+            <div class="frames-container">
+                <div class="frame relative"><img src="https://placehold.co/120x120/805ad5/white?text=Wiz+Atk+1" alt="Wiz Attack 1"><span class="frame-label">Frame 1</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/805ad5/white?text=Wiz+Atk+2" alt="Wiz Attack 2"><span class="frame-label">Frame 2</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/805ad5/white?text=Wiz+Atk+3" alt="Wiz Attack 3"><span class="frame-label">Frame 3</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/805ad5/white?text=Wiz+Atk+4" alt="Wiz Attack 4"><span class="frame-label">Frame 4</span></div>
+            </div>
+        </div>
+        
+        <!-- Hit Animation -->
+        <div class="animation-strip">
+            <h2 class="animation-title">Hit Reaction</h2>
+            <p class="font-sans mb-4">A quick, sharp animation for when the Wiz takes damage. This makes the impact feel more real.</p>
+            <div class="frames-container">
+                <div class="frame relative"><img src="https://placehold.co/120x120/d53f8c/white?text=Wiz+Hit+1" alt="Wiz Hit 1"><span class="frame-label">Frame 1</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/d53f8c/white?text=Wiz+Hit+2" alt="Wiz Hit 2"><span class="frame-label">Frame 2</span></div>
+            </div>
+        </div>
+        
+        <!-- Victory/Defeat -->
+        <div class="animation-strip">
+            <h2 class="animation-title">End Poses</h2>
+            <p class="font-sans mb-4">Static or simple looping frames for the end of the match. One for celebrating victory and one for showing defeat.</p>
+            <div class="frames-container">
+                <div class="frame relative"><img src="https://placehold.co/120x120/38a169/white?text=Wiz+Victory" alt="Wiz Victory"><span class="frame-label">Victory</span></div>
+                <div class="frame relative"><img src="https://placehold.co/120x120/e53e3e/white?text=Wiz+Defeat" alt="Wiz Defeat"><span class="frame-label">Defeat</span></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

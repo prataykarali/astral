@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Cosmic Voyager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #00001a;
+            font-family: 'Bangers', cursive;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.5rem;
+            z-index: 10;
+        }
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .hud-item {
+            font-size: 2.5rem;
+            color: #f6e05e;
+            text-shadow: 0 0 5px #f6e05e, 2px 2px 2px #000;
+        }
+        .control-guide {
+            position: absolute;
+            right: 2rem;
+            bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            z-index: 10;
+            pointer-events: auto;
+        }
+        .control-guide div {
+            font-size: 3rem;
+            color: #f6e05e;
+            text-shadow: 0 0 10px #f6e05e;
+            cursor: pointer;
+            padding: 0.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.2s;
+            border: 2px solid #f6e05e;
+        }
+        .control-guide div:active {
+            background: rgba(246, 224, 94, 0.5);
+        }
+
+        .modal-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 20;
+        }
+        .modal-content {
+            padding: 2rem;
+            background: linear-gradient(to bottom, #4a5568, #1a202c);
+            border-radius: 1.5rem;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0,0,0,0.6);
+            border: 3px solid #718096;
+            max-width: 500px;
+        }
+        .modal-content h2 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            color: #f6e05e;
+            text-shadow: 2px 2px 5px #000;
+        }
+        .modal-content p {
+            font-family: Arial, sans-serif;
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            color: #cbd5e0;
+        }
+        .modal-content button {
+            font-family: 'Bangers', cursive;
+            font-size: 1.75rem;
+            padding: 0.75rem 2rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            background-color: #f6e05e;
+            color: #2d3748;
+            border: none;
+            box-shadow: 0 4px #b7791f;
+            transition: all 0.1s ease-in-out;
+        }
+        .modal-content button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #b7791f;
+        }
+        .hidden {
+            display: none;
+        }
+        #planet-travel-popup {
+            font-size: 4rem;
+            color: #fff;
+            text-shadow: 0 0 10px #63b3ed, 3px 3px 3px #000;
+            animation: fade-in-out 3s forwards;
+        }
+        @keyframes fade-in-out {
+            0%, 100% { opacity: 0; transform: scale(0.8); }
+            20%, 80% { opacity: 1; transform: scale(1); }
+        }
+        #minigame-prompt {
+            font-size: 2rem;
+            color: #f6e05e;
+            text-shadow: 0 0 8px #000;
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        .fuel-container {
+            width: 200px;
+            height: 25px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #4a5a70;
+            border-radius: 10px;
+            padding: 3px;
+        }
+        #fuel-bar {
+            height: 100%;
+            background: linear-gradient(to right, #48bb78, #38a169);
+            border-radius: 6px;
+            transition: width 0.3s;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+    <div class="ui-overlay">
+        <div class="hud">
+             <div id="target-display" class="hud-item">TARGET: JUPITER</div>
+             <div id="distance-display" class="hud-item">DISTANCE: 0 LY</div>
+        </div>
+        <div class="fuel-container" style="align-self: flex-start;">
+            <div id="fuel-bar" style="width: 100%;"></div>
+        </div>
+    </div>
+    <div class="control-guide">
+        <div id="up-button">▲</div>
+        <div id="down-button">▼</div>
+    </div>
+    <div id="start-screen" class="modal-bg">
+        <div class="modal-content">
+            <h2>Cosmic Voyager</h2>
+            <p>Your mission: Fly to the farthest reaches of the galaxy! Use <strong>UP/DOWN</strong> to dodge obstacles. Hold <strong>SHIFT</strong> to boost. When orbiting, press <strong>SPACE</strong> at the perigee to slingshot to the next orbit!</p>
+            <button id="start-button">Start Mission</button>
+        </div>
+    </div>
+    <div id="game-over-screen" class="modal-bg hidden">
+         <div class="modal-content">
+            <h2>Mission Failed!</h2>
+            <p id="final-distance">You traveled 0 LY.</p>
+            <button id="restart-button">Try Again</button>
+        </div>
+    </div>
+    <div id="planet-travel-popup" class="modal-bg hidden" style="background: transparent; pointer-events:none;"></div>
+    <div id="minigame-prompt" class="hidden">PRESS [SPACE] AT PERIGEE TO CHANGE ORBIT!</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const distanceDisplay = document.getElementById('distance-display');
+        const finalDistanceDisplay = document.getElementById('final-distance');
+        const planetTravelPopup = document.getElementById('planet-travel-popup');
+        const minigamePrompt = document.getElementById('minigame-prompt');
+        const upButton = document.getElementById('up-button');
+        const downButton = document.getElementById('down-button');
+        const fuelBar = document.getElementById('fuel-bar');
+        const targetDisplay = document.getElementById('target-display');
+
+        let animationFrameId;
+        let distance = 0;
+        const PLANET_NAMES = ["Mars", "Jupiter", "Xylos", "Kepler-186f", "Gliese 581g"];
+        let targetPlanetIndex = 0;
+        let boosting = false;
+
+        let synths = {};
+        
+        const GameState = {
+            MENU: 'MENU',
+            LAUNCHING: 'LAUNCHING',
+            FLYING: 'FLYING',
+            ENTERING_ORBIT: 'ENTERING_ORBIT',
+            ORBITING: 'ORBITING',
+            ESCAPING_ORBIT: 'ESCAPING_ORBIT',
+            GAMEOVER: 'GAMEOVER'
+        };
+        let gameState = GameState.MENU;
+
+        let minigameData = {};
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const player = { x: 100, y: canvas.height / 2 - 25, width: 40, height: 60, speed: 7, dy: 0, fuel: 100, maxFuel: 100 };
+
+        let stars = [], midStars = [], farStars = [], planets = [], obstacles = [], thrusterParticles = [];
+
+        function createStars(count, speed, radius, array) {
+            array.length = 0;
+            for (let i = 0; i < count; i++) {
+                array.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * radius,
+                    baseSpeed: Math.random() * speed + (speed / 2),
+                    alpha: Math.random() * 0.5 + 0.5 
+                });
+            }
+        }
+
+        function drawStars(array) {
+            array.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                ctx.fill();
+            });
+        }
+        
+        function updateStars(array) {
+             array.forEach(star => {
+                const currentSpeed = boosting ? star.baseSpeed * 3 : star.baseSpeed;
+                star.x -= currentSpeed;
+                if (Math.random() > 0.99) { star.alpha = Math.random() * 0.5 + 0.5; }
+                if(star.x < 0) {
+                    star.x = canvas.width;
+                    star.y = Math.random() * canvas.height;
+                }
+            });
+        }
+        
+        function drawPlanets() {
+            planets.forEach(planet => {
+                const gradient = ctx.createRadialGradient(planet.x, planet.y, planet.radius * 0.1, planet.x, planet.y, planet.radius);
+                gradient.addColorStop(0, planet.color2);
+                gradient.addColorStop(1, planet.color1);
+                ctx.fillStyle = gradient;
+                
+                ctx.beginPath();
+                ctx.arc(planet.x, planet.y, planet.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (planet.hasRing) {
+                    ctx.save();
+                    ctx.translate(planet.x, planet.y);
+                    ctx.rotate(0.2);
+                    ctx.strokeStyle = planet.ringColor;
+                    ctx.lineWidth = planet.radius * 0.1;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, planet.radius * 1.5, planet.radius * 0.5, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+        }
+        
+        function updatePlanets() {
+            if (planets.length === 0 && Math.random() < 0.01 && gameState === GameState.FLYING) {
+                const radius = Math.random() * 100 + 80;
+                planets.push({
+                    x: canvas.width + radius * 2,
+                    y: Math.random() * canvas.height,
+                    radius: radius,
+                    speed: Math.random() * 1 + 0.5,
+                    name: PLANET_NAMES[targetPlanetIndex % PLANET_NAMES.length],
+                    color1: `hsl(${Math.random() * 360}, 70%, 30%)`,
+                    color2: `hsl(${Math.random() * 360}, 70%, 50%)`,
+                    hasRing: Math.random() > 0.5,
+                    ringColor: `hsl(${Math.random() * 360}, 50%, 70%)`
+                });
+                targetDisplay.textContent = `TARGET: ${planets[0].name}`;
+            }
+            planets.forEach((planet) => {
+                const currentSpeed = boosting ? planet.speed * 3 : planet.speed;
+                planet.x -= currentSpeed;
+                if (!planet.approached && planet.x < canvas.width) {
+                    planet.approached = true;
+                    showPlanetPopup(`Approaching ${planet.name}...`);
+                }
+                if (planet.x < canvas.width / 2 + 200 && gameState === GameState.FLYING) {
+                    triggerMinigame(planet);
+                }
+            });
+        }
+
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                 ctx.font = `${obstacle.size}px sans-serif`;
+                ctx.save();
+                ctx.translate(obstacle.x + obstacle.size / 2, obstacle.y + obstacle.size / 2);
+                ctx.rotate(obstacle.rotation);
+                ctx.fillText(obstacle.emoji, -obstacle.size / 2, -obstacle.size / 2 + obstacle.size);
+                ctx.restore();
+            });
+        }
+
+        function updateObstacles() {
+            if (Math.random() < 0.025) { 
+                const size = Math.random() * 30 + 20;
+                const emoji = ['👽', '👾', '💠'][Math.floor(Math.random()*3)];
+                obstacles.push({
+                    x: canvas.width + size,
+                    y: Math.random() * (canvas.height - size),
+                    size: size,
+                    speed: Math.random() * 4 + 3,
+                    rotation: 0,
+                    rotationSpeed: (Math.random() - 0.5) * 0.05,
+                    emoji: emoji
+                });
+            }
+
+            obstacles.forEach((obstacle, index) => {
+                const currentSpeed = boosting ? obstacle.speed * 3 : obstacle.speed;
+                obstacle.x -= currentSpeed;
+                obstacle.rotation += obstacle.rotationSpeed;
+                if (obstacle.x + obstacle.size < 0) {
+                    obstacles.splice(index, 1);
+                }
+            });
+        }
+        
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+            ctx.rotate(player.dy * 0.05); 
+            ctx.font = '50px sans-serif';
+            ctx.fillText('🚀', -player.width/2, player.height/2);
+            ctx.restore();
+        }
+        
+        function drawThruster() {
+            const particleCount = boosting ? 5 : 2;
+            for(let i=0; i<particleCount; i++) {
+                thrusterParticles.push(createThrusterParticle());
+            }
+            
+            thrusterParticles.forEach((p, i) => {
+                p.x -= p.speed;
+                p.alpha -= 0.05;
+                p.radius *= 0.95;
+                if (p.alpha <= 0) {
+                    thrusterParticles.splice(i, 1);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+                    ctx.fill();
+                }
+            });
+        }
+        
+        function createThrusterParticle() {
+            const color = boosting ? "173, 216, 230" : "255, 165, 0";
+            return {
+                x: player.x,
+                y: player.y + player.height / 2 + (Math.random() - 0.5) * 20,
+                radius: Math.random() * (boosting ? 8 : 5) + 3,
+                speed: Math.random() * 3 + 2,
+                alpha: 1,
+                color: color
+            }
+        }
+
+        function detectCollision() {
+            obstacles.forEach(obstacle => {
+                if (
+                    player.x < obstacle.x + obstacle.size &&
+                    player.x + player.width > obstacle.x &&
+                    player.y < obstacle.y + obstacle.size &&
+                    player.y + player.height > obstacle.y
+                ) {
+                    endGame("You collided with an obstacle!");
+                }
+            });
+        }
+
+        function clear() {
+            ctx.fillStyle = '#00001a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function handleKeyDown(e) {
+            if (gameState === GameState.GAMEOVER) return;
+            if(gameState === GameState.ORBITING && e.code === 'Space') {
+                handleMinigameAction();
+                return;
+            }
+            if (e.key === 'Up' || e.key === 'ArrowUp') {
+                player.dy = -player.speed;
+            } else if (e.key === 'Down' || e.key === 'ArrowDown') {
+                player.dy = player.speed;
+            } else if (e.key === 'Shift') {
+                if(player.fuel > 0) boosting = true;
+            }
+        }
+        
+        function handleKeyUp(e) {
+            if (e.key === 'Up' || e.key === 'ArrowUp' || e.key === 'Down' || e.key === 'ArrowDown') {
+                player.dy = 0;
+            } else if (e.key === 'Shift') {
+                boosting = false;
+            }
+        }
+        
+        function showPlanetPopup(text) {
+            planetTravelPopup.textContent = text;
+            planetTravelPopup.classList.remove('hidden');
+            setTimeout(() => planetTravelPopup.classList.add('hidden'), 3000);
+        }
+        
+        function triggerMinigame(planet) {
+            gameState = GameState.ENTERING_ORBIT;
+            minigamePrompt.classList.remove('hidden');
+            const targetOrbitRadius = planet.radius * 2.5;
+            minigameData = {
+                planet: planet,
+                orbits: [planet.radius * 2.5, planet.radius * 2, planet.radius * 1.5],
+                currentOrbit: 0,
+                angle: Math.atan2(player.y - planet.y, player.x - planet.x),
+                speed: 0.015,
+                escapeAngle: Math.PI, // Left side
+                escapeWindow: 0.3,
+                entryProgress: 0,
+                entryStartX: player.x,
+                entryStartY: player.y,
+                entryTargetX: planet.x + Math.cos(Math.PI) * targetOrbitRadius,
+                entryTargetY: planet.y + Math.sin(Math.PI) * targetOrbitRadius,
+            };
+        }
+
+        function handleMinigameAction() {
+            let currentAngle = minigameData.angle % (Math.PI * 2);
+            if (currentAngle < 0) currentAngle += Math.PI * 2;
+            const escapeAngle = minigameData.escapeAngle;
+            const escapeWindow = minigameData.escapeWindow;
+
+            if (currentAngle > escapeAngle - escapeWindow / 2 && currentAngle < escapeAngle + escapeWindow / 2) {
+                if(synths.shot) synths.shot.triggerAttackRelease("G4", "8n");
+                minigameData.currentOrbit++;
+                if (minigameData.currentOrbit >= minigameData.orbits.length) {
+                    distance += 5000;
+                    player.fuel = Math.min(player.maxFuel, player.fuel + 50);
+                    minigamePrompt.classList.add('hidden');
+                    gameState = GameState.ESCAPING_ORBIT;
+                }
+            } else {
+                endGame("You missed the gravity-well timing and crashed!");
+            }
+        }
+        
+        function masterLoop() {
+            if (gameState === GameState.FLYING) {
+                updateFlying();
+                drawFlying();
+            } else if (gameState === GameState.LAUNCHING) {
+                updateLaunching();
+                drawLaunching();
+            } else if (gameState === GameState.ENTERING_ORBIT) {
+                updateEnteringOrbit();
+                drawEnteringOrbit();
+            } else if (gameState === GameState.ORBITING) {
+                updateOrbiting();
+                drawOrbiting();
+            } else if (gameState === GameState.ESCAPING_ORBIT) {
+                updateEscapingOrbit();
+                drawEscapingOrbit();
+            }
+            
+            if (gameState !== GameState.GAMEOVER && gameState !== GameState.MENU) {
+                animationFrameId = requestAnimationFrame(masterLoop);
+            }
+        }
+        
+        // --- State-specific Update and Draw functions ---
+
+        function updateFlying() {
+            player.y += player.dy;
+            if (player.y < 0) player.y = 0;
+            if (player.y + player.height > canvas.height) player.y = canvas.height - player.height;
+            
+            if (boosting && player.fuel > 0) { player.fuel -= 0.2; } else { boosting = false; }
+            fuelBar.style.width = `${player.fuel}%`;
+            
+            updateStars(farStars); updateStars(midStars); updatePlanets(); updateObstacles(); updateStars(stars);
+            detectCollision();
+            
+            distance += boosting ? 0.3 : 0.1;
+            distanceDisplay.textContent = `DISTANCE: ${Math.floor(distance)} LY`;
+        }
+
+        function drawFlying() {
+            clear();
+            drawStars(farStars, 'rgba(255,255,255,0.3)');
+            drawStars(midStars, 'rgba(255,255,255,0.6)');
+            drawPlanets();
+            drawObstacles();
+            drawThruster();
+            drawPlayer();
+            drawStars(stars, 'rgba(255,255,255,1)');
+        }
+        
+        function drawLaunchSequence() {
+            ctx.fillStyle = '#3B82F6';
+            ctx.beginPath();
+            ctx.arc(-150 + player.x, canvas.height / 2, 200, 0, Math.PI * 2);
+            ctx.fill();
+            drawPlayer();
+        }
+
+        function updateLaunching() { player.x += 5; if (player.x > 150) gameState = GameState.FLYING; }
+        function drawLaunching() {
+            updateStars(farStars); updateStars(midStars); updateStars(stars);
+            clear();
+            drawStars(farStars); drawStars(midStars);
+            drawLaunchSequence();
+            drawStars(stars);
+            drawThruster();
+        }
+
+        function updateEnteringOrbit() {
+            minigameData.planet.x -= minigameData.planet.speed;
+            minigameData.entryProgress += 0.01;
+            player.x = lerp(minigameData.entryStartX, minigameData.entryTargetX, minigameData.entryProgress);
+            player.y = lerp(minigameData.entryStartY, minigameData.entryTargetY, minigameData.entryProgress);
+            if(minigameData.entryProgress >= 1) gameState = GameState.ORBITING;
+        }
+        function drawEnteringOrbit() {
+            updateStars(farStars); updateStars(midStars); updateStars(stars);
+            clear();
+            drawStars(farStars); drawStars(midStars); drawStars(stars);
+            drawPlanets();
+            drawPlayer();
+        }
+
+        function updateOrbiting() {
+            minigameData.planet.x -= minigameData.planet.speed; 
+            minigameData.angle += minigameData.speed;
+        }
+        function drawOrbiting() {
+            updateStars(farStars); updateStars(midStars); updateStars(stars);
+            clear();
+            drawStars(farStars); drawStars(midStars);
+            
+            const p = minigameData.planet;
+            drawPlanets();
+
+            const orbitRadius = minigameData.orbits[minigameData.currentOrbit];
+            player.x = p.x + Math.cos(minigameData.angle) * orbitRadius - player.width / 2;
+            player.y = p.y + Math.sin(minigameData.angle) * orbitRadius - player.height / 2;
+            
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 1;
+            minigameData.orbits.forEach(r => {
+                ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+            });
+
+            ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, orbitRadius, minigameData.escapeAngle - minigameData.escapeWindow / 2, minigameData.escapeAngle + minigameData.escapeWindow / 2);
+            ctx.stroke();
+            
+            ctx.fillStyle = "white"; ctx.font = "16px Bangers";
+            ctx.fillText("PERIGEE", p.x - orbitRadius - 40, p.y + 25);
+            ctx.fillText("APOGEE", p.x + orbitRadius - 20, p.y + 25);
+
+            drawPlayer();
+            drawStars(stars);
+        }
+
+        function updateEscapingOrbit() {
+            minigameData.planet.x -= minigameData.planet.speed;
+            player.x += player.speed * 2;
+            if(player.x > canvas.width + 100) {
+                planets.shift(); 
+                targetPlanetIndex++;
+                gameState = GameState.FLYING;
+            }
+        }
+        function drawEscapingOrbit() {
+            updateStars(farStars); updateStars(midStars); updateStars(stars);
+            clear();
+            drawStars(farStars); drawStars(midStars);
+            drawPlanets();
+            drawStars(stars);
+            drawThruster();
+            drawPlayer();
+        }
+        
+        function lerp(start, end, amt) { return (1-amt)*start+amt*end }
+
+        async function startGame() {
+            startScreen.classList.add('hidden');
+            if(animationFrameId) cancelAnimationFrame(animationFrameId);
+            
+            init(); 
+            
+            gameState = GameState.LAUNCHING;
+            
+            await Tone.start();
+            
+            synths.bgm = new Tone.AMSynth({ harmonicity: 1.5, envelope: { attack: 4, release: 4 }, modulationEnvelope: { attack: 2, release: 4 } }).toDestination();
+            synths.bgm.volume.value = -20;
+            synths.bgm.triggerAttack("C2");
+            
+            synths.thruster = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.1, decay: 0, sustain: 1 } }).toDestination();
+            synths.thruster.volume.value = -25;
+
+            synths.crash = new Tone.MetalSynth({ frequency: 50, envelope: { attack: 0.001, decay: 1.4, release: 0.2 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }).toDestination();
+            synths.crash.volume.value = -5;
+            synths.shot = new Tone.FMSynth({ harmonicity: 1.2, modulationIndex: 10, envelope: { attack: 0.01, decay: 0.5, release: 0.2 }, modulationEnvelope: { attack: 0.01, decay: 0.3, release: 0.2 } }).toDestination();
+            synths.shot.volume.value = -10;
+
+            masterLoop();
+        }
+
+        function init() {
+            distance = 0;
+            player.x = -50;
+            player.y = canvas.height / 2 - 25;
+            player.dy = 0;
+            player.fuel = 100;
+            fuelBar.style.width = '100%';
+            obstacles.length = 0;
+            planets.length = 0;
+            thrusterParticles.length = 0;
+            targetPlanetIndex = 0;
+            targetDisplay.textContent = `TARGET: ${PLANET_NAMES[0]}`;
+            distanceDisplay.textContent = 'DISTANCE: 0 LY';
+            createStars(200, 0.5, 0.8, farStars);
+            createStars(100, 1, 1.2, midStars);
+            createStars(50, 2, 1.6, stars);
+            
+            clear();
+            drawStars(farStars, 'rgba(255,255,255,0.3)');
+            drawStars(midStars, 'rgba(255,255,255,0.6)');
+            drawStars(stars, 'rgba(255,255,255,1)');
+        }
+        
+        function endGame(reason) {
+            gameState = GameState.GAMEOVER;
+            if (synths.crash) synths.crash.triggerAttackRelease("C2", "1s");
+            if (synths.thruster) synths.thruster.stop();
+            if (synths.bgm) synths.bgm.stop();
+
+            gameOverScreen.classList.remove('hidden');
+            finalDistanceDisplay.textContent = `You traveled ${Math.floor(distance)} LY. ${reason}`;
+        }
+        
+        function initGame() {
+            if(animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            gameState = GameState.MENU;
+            if(synths.thruster) synths.thruster.stop();
+            if(synths.bgm) synths.bgm.stop();
+
+            startScreen.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+            init();
+        }
+        
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('keyup', handleKeyUp);
+        
+        upButton.addEventListener('mousedown', () => player.dy = -player.speed);
+        downButton.addEventListener('mousedown', () => player.dy = player.speed);
+        upButton.addEventListener('touchstart', (e) => { e.preventDefault(); player.dy = -player.speed; });
+        downButton.addEventListener('touchstart', (e) => { e.preventDefault(); player.dy = player.speed; });
+        
+        document.addEventListener('mouseup', () => player.dy = 0);
+        document.addEventListener('touchend', () => player.dy = 0);
+
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', initGame);
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
+
